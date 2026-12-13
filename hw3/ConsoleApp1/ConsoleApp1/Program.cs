@@ -87,20 +87,155 @@
 
 // ===== Ваш код =====
 
+using Shop;
+
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.InputEncoding = System.Text.Encoding.UTF8;
 
+// =================================================================
+// РІВЕНЬ 1. Товар і продаж
+// =================================================================
 
+// 3. Введення двох товарів
+
+Product[] products = { ReadProduct(1), ReadProduct(2) };
+
+// 5. Два продажі кожного товару
+
+decimal revenue = 0;
+
+foreach (Product product in products)
+{
+    for (int i = 1; i <= 2; i++)
+    {
+        Console.Write($"{product.GetName()}, продаж {i}. Кількість: ");
+        int quantity = int.Parse(Console.ReadLine() ?? "0");
+
+        revenue += Checkout(product, quantity);
+    }
+}
+
+products[0].Restock(10);
+
+Console.WriteLine($"Виручка: {revenue} грн");
+
+foreach (Product product in products)
+{
+    product.PrintInfo();
+}
+
+// =================================================================
+// РІВЕНЬ 2. Покупці і промокоди
+// =================================================================
+
+Console.WriteLine();
+
+// 2. Товар і користувач, створені короткими конструкторами
+
+Product headphones = new Product("Навушники", 2000);
+User olena = new User("Олена");
+olena.TopUp(5000);
+
+// 3. Промокод і дві покупки
+
+headphones.ApplyDiscount("BLACKFRIDAY");
+
+Console.WriteLine(olena.Buy(headphones) ? "Покупка успішна" : "Покупку відхилено");
+Console.WriteLine(olena.Buy(headphones, quantity: 2) ? "Покупка успішна" : "Покупку відхилено");
+
+// 4. Підсумок
+
+olena.PrintInfo();
+headphones.PrintInfo();
+
+// =================================================================
+// Локальні функції
+// =================================================================
+
+// Запитує дані товару з номером number і повертає новий товар
+Product ReadProduct(int number)
+{
+    Console.Write($"Назва товару {number}: ");
+    string name = Console.ReadLine() ?? "";
+
+    Console.Write($"Ціна товару {number}: ");
+    decimal price = int.Parse(Console.ReadLine() ?? "0");
+
+    Console.Write($"Залишок товару {number}: ");
+    int stock = int.Parse(Console.ReadLine() ?? "0");
+
+    return new Product(name, price, stock);
+}
+
+// Продає товар і повертає суму продажу (0, якщо товару не вистачає)
+decimal Checkout(Product product, int quantity)
+{
+    if (!product.Sell(quantity))
+    {
+        Console.WriteLine($"Недостатньо на складі: {product.GetName()} (є {product.GetStock()}, потрібно {quantity})");
+        return 0;
+    }
+
+    decimal sum = product.GetPrice() * quantity;
+    Console.WriteLine($"Продано: {product.GetName()} x{quantity} = {sum} грн");
+    return sum;
+}
 
 /*
     ВІДПОВІДІ НА ЧАСТИНУ «ПОЯСНИ»
 
-    1.
+    1. Чому User бачить Product без using, а Program.cs — ні?
 
-    2.
+    User і Product оголошені в одному просторі імен Shop, а класи
+    одного простору імен бачать один одного без using.
 
-    3.
+    Код верхнього рівня у Program.cs належить до глобального
+    простору імен. Там компілятор не знає, що Product — це
+    Shop.Product, і видає помилку CS0246.
 
-    4.
+    Без using можна написати повне ім'я:
+    Shop.Product product = new Shop.Product("Мишка", 500, 20);
+
+
+    2. Чому поле можна не ініціалізувати?
+
+    Коли new створює об'єкт, усі його поля отримують значення
+    за замовчуванням: для int це 0, для посилань — null.
+    Тому soldCount одразу дорівнює 0.
+
+    Локальна змінна такого значення не отримує. Якщо прочитати її
+    до присвоєння, буде помилка CS0165.
+
+    У рядку name = name; обидва імені означають параметр, бо він
+    перекриває поле. Параметр присвоюється сам собі, а поле
+    залишається null. Програма скомпілюється з попередженнями
+    (CS1717, CS8618), але замість назви товару виведе порожнечу.
+
+
+    3. У якому порядку працюють конструктори new User("Олена")?
+
+    Спочатку : this(name, 0) викликає основний конструктор
+    User(string, decimal), він заповнює name і balance.
+    Потім виконується тіло конструктора User(string), у мене
+    воно порожнє.
+
+    Завдяки : this(...) присвоєння полів написані в одному місці.
+    Якщо я додам нове поле або перевірку, достатньо змінити
+    основний конструктор. У скопійованому коді легко виправити
+    один конструктор і забути про другий.
+
+
+    4. Що передає product.RegisterBuyer(this)?
+
+    this — посилання на той об'єкт User, у якого викликали Buy,
+    тобто на Олену. Копія об'єкта не створюється: lastBuyer
+    і змінна olena посилаються на один об'єкт.
+
+    Тип User? показує, що в полі може бути null: поки товар
+    не купили, покупця немає.
+
+    Для такого товару lastBuyer?.GetName() дає null, а ??
+    замінює його на текст. PrintInfo виведе
+    «останній покупець: ще не купували».
 
 */
